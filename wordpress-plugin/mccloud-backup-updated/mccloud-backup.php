@@ -670,6 +670,6 @@ class McCloudBackup {
 
 // Initialize the plugin
 function mccloud_backup_init() {
-    McCloud Backup::get_instance();
+    McCloudBackup::get_instance();
 }
 add_action('plugins_loaded', 'mccloud_backup_init');
