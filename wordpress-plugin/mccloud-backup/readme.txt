@@ -1,21 +1,21 @@
-=== BackupSheep WordPress Backup Plugin===
-Contributors: backupsheep
-Tags: backup, restore, backupsheep, sql backup, database backup, wordpress backup, cloud backup, s3, dropbox, google drive, onedrive, ftp, backups
+=== McCloud Backup WordPress Backup Plugin===
+Contributors: mccloud-backup
+Tags: backup, restore, mccloud-backup, sql backup, database backup, wordpress backup, cloud backup, s3, dropbox, google drive, onedrive, ftp, backups
 Stable tag: 1.8
 Tested up to: 6.1
 Requires at least: 5.0
 Requires PHP: 7.4
-Author URI: https://backupsheep.com
+Author URI: https://mccloud-backup.com
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-BackupSheep plugin integrates with existing backup plugins such as UpdraftPlus(free/paid) and automates files and database backups using smart scheduling and the ability to push your backups to remote storage accounts.
+McCloud Backup plugin integrates with existing backup plugins such as UpdraftPlus(free/paid) and automates files and database backups using smart scheduling and the ability to push your backups to remote storage accounts.
 
 == Frequently Asked Questions ==
 
-= What exactly does BackupSheep do? =
+= What exactly does McCloud Backup do? =
 
-Our free BackupSheep plugin integrates with existing backup plugins such as UpdraftPlus(free/paid) and your BackupSheep account: it performs full, manual or scheduled backups of all your WordPress files, databases, plugins and themes.
+Our free McCloud Backup plugin integrates with existing backup plugins such as UpdraftPlus(free/paid) and your McCloud Backup account: it performs full, manual or scheduled backups of all your WordPress files, databases, plugins and themes.
 
 == Screenshots ==
 

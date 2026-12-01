@@ -141,7 +141,7 @@ The application can be deployed in two main configurations:
 
 1. **Plugin Installation**
    - Navigate to WordPress Admin > Plugins > Add New
-   - Click "Upload Plugin" and select the `backupsheep.zip` file
+   - Click "Upload Plugin" and select the `mccloud-backup.zip` file
    - Activate the plugin
 
 2. **Plugin Configuration**
@@ -244,9 +244,9 @@ For each storage provider, you need to register your application in their respec
 ├── shared/               # Shared code between client and server
 │   └── schema.ts         # Database schema definitions
 ├── wordpress-plugin/     # WordPress plugin files
-│   ├── backupsheep/      # Plugin directory
+│   ├── mccloud-backup/      # Plugin directory
 │   │   ├── includes/     # PHP includes
-│   │   └── backupsheep.php # Main plugin file
+│   │   └── mccloud-backup.php # Main plugin file
 └── package.json          # Node.js dependencies
 ```
 
