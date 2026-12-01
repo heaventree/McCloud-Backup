@@ -11,7 +11,7 @@ import {
   updateBackupStatusSchema
 } from "@shared/schema";
 import { ZodError } from "zod";
-import { authRouter } from "./auth";
+import { authRouter, isAuthenticated } from "./auth";
 import path from "path";
 import fs from "fs";
 import backupRoutes from "./routes/backup-routes";
@@ -33,6 +33,13 @@ export async function registerRoutes(app: Express): Promise<void> {
     logger.error('Failed to initialize database storage, using fallback in-memory storage', { error });
   }
   
+  // Require a logged-in session for every /api route except the allow-list below.
+  const PUBLIC_API = ['/', '/login', '/logout', '/auth/csrf-token', '/auth/status', '/auth/login', '/auth/logout', '/health'];
+  app.use('/api', (req, res, next) => {
+    if (PUBLIC_API.includes(req.path)) return next();
+    return isAuthenticated(req, res, next);
+  });
+
   // API information route
   app.get('/api', (req, res) => {
     res.json({
