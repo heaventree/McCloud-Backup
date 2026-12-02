@@ -32,6 +32,9 @@ export class S3Destination {
       region: cfg.region,
       endpoint: cfg.endpoint,
       forcePathStyle: !!cfg.endpoint,
+      // S3-compatible stores (Backblaze etc.) reject the SDK's default streaming checksums
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED',
       credentials: { accessKeyId: cfg.keyId, secretAccessKey: cfg.appKey },
     });
   }

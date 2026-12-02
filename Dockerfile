@@ -26,16 +26,13 @@ WORKDIR /app
 # Set NODE_ENV to production
 ENV NODE_ENV=production
 
+# Create non-root user first so COPY --chown avoids a slow recursive chown layer
+RUN addgroup -S appuser && adduser -S appuser -G appuser && chown appuser:appuser /app
+
 # Copy built assets from build stage
-COPY --from=build /app/dist ./dist
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/package*.json ./
-
-# Create non-root user
-RUN addgroup -S appuser && adduser -S appuser -G appuser
-
-# Set ownership
-RUN chown -R appuser:appuser /app
+COPY --from=build --chown=appuser:appuser /app/dist ./dist
+COPY --from=build --chown=appuser:appuser /app/node_modules ./node_modules
+COPY --from=build --chown=appuser:appuser /app/package*.json ./
 
 # Switch to non-root user
 USER appuser
