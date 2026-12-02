@@ -19,6 +19,7 @@ RUN npm run build
 
 # Production stage
 FROM node:20-alpine AS production
+RUN apk add --no-cache rclone
 
 # Set working directory
 WORKDIR /app

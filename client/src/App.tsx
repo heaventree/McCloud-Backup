@@ -1,7 +1,7 @@
 import { Route, Switch, useLocation } from "wouter";
 import Sidebar from "@/components/layout/sidebar";
 import TopNav from "@/components/layout/top-nav";
-import Dashboard from "@/pages/dashboard";
+import Dashboard from "@/pages/engine";
 import SiteManagement from "@/pages/site-management";
 import GitHubRepositories from "@/pages/github-repositories";
 import StorageProviders from "@/pages/storage-providers-fixed";

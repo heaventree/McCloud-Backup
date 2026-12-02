@@ -14,6 +14,7 @@ import logger from './utils/logger';
 import { securityHeaders } from './security/headers';
 import corsConfig from './security/cors';
 import csrfProtection from './security/csrf';
+import { hasValidApiKey } from './engine/apikey';
 import { errorHandler, notFoundHandler } from './utils/error-handler';
 // Rate limiting imports removed
 import { registerHealthRoutes } from './utils/health';
@@ -203,6 +204,8 @@ export function setupMiddleware(app: Express): void {
       next();
       return;
     }
+    // Machine clients with a valid API key have no browser session to protect
+    if (hasValidApiKey(req)) { next(); return; }
     // Otherwise apply CSRF validation
     csrfProtection.validateCsrfToken(req, res, next);
   });

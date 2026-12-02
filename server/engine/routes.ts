@@ -6,6 +6,10 @@ import { runBackup } from './runner';
 import { computeNextRun } from './scheduler';
 import { encrypt } from '../security/simple-encryption';
 
+import { scrypt, randomBytes, timingSafeEqual } from 'crypto';
+import { promisify } from 'util';
+const scryptP = promisify(scrypt) as (pw: string, salt: string, len: number) => Promise<Buffer>;
+
 const router = Router();
 const json = (v: unknown) => JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? Number(x) : x)));
 
@@ -108,6 +112,23 @@ router.get('/status', async (_req, res) => {
       ageHours: ageH === null ? null : Math.round(ageH * 10) / 10, state: ageH === null ? 'never' : ageH > 36 ? 'stale' : 'ok' });
   }
   res.json(out);
+});
+
+/** Change password for the logged-in user (session only; API keys cannot). */
+router.post('/password', async (req, res) => {
+  const p = z.object({ current: z.string().min(1), next: z.string().min(12).max(200) }).safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: 'New password must be at least 12 characters' });
+  const username = (req.session as any)?.user?.username;
+  if (!username) return res.status(401).json({ error: 'Log in with a password session to change it' });
+  const user = await prisma.user.findUnique({ where: { username } });
+  if (!user) return res.status(404).json({ error: 'User not found' });
+  const [h, salt] = user.password.split('.');
+  const ok = timingSafeEqual(Buffer.from(h, 'hex'), await scryptP(p.data.current, salt, 64));
+  if (!ok) return res.status(403).json({ error: 'Current password is wrong' });
+  const ns = randomBytes(16).toString('hex');
+  const nh = (await scryptP(p.data.next, ns, 64)).toString('hex');
+  await prisma.user.update({ where: { id: user.id }, data: { password: `${nh}.${ns}` } });
+  res.json({ ok: true });
 });
 
 export default router;

@@ -13,6 +13,8 @@ import {
 import { ZodError } from "zod";
 import { authRouter, isAuthenticated } from "./auth";
 import engineRoutes from "./engine/routes";
+import { hasValidApiKey } from "./engine/apikey";
+import mcpRouter from "./engine/mcp";
 import path from "path";
 import fs from "fs";
 import backupRoutes from "./routes/backup-routes";
@@ -38,6 +40,7 @@ export async function registerRoutes(app: Express): Promise<void> {
   const PUBLIC_API = ['/', '/login', '/logout', '/auth/csrf-token', '/auth/status', '/auth/login', '/auth/logout', '/health'];
   app.use('/api', (req, res, next) => {
     if (PUBLIC_API.includes(req.path)) return next();
+    if (hasValidApiKey(req)) return next();
     return isAuthenticated(req, res, next);
   });
 
@@ -148,6 +151,7 @@ export async function registerRoutes(app: Express): Promise<void> {
   // Register auth routes
   app.use('/api/auth', authRouter);
   app.use('/api/engine', engineRoutes);
+  app.use('/mcp', mcpRouter);
   
   // Register backup provider routes
   app.use('/api/backup', backupRoutes);

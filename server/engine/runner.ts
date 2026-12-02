@@ -7,14 +7,17 @@ import logger from '../utils/logger';
 import { enforceRetention } from './retention';
 import { alert } from './alerts';
 import { S3Destination, openConfig } from './destinations/s3';
+import { RcloneDestination, openRclone } from './destinations/rclone';
+import type { Destination } from './destinations/types';
 import { getAgent } from './agents';
 import { Transform } from 'stream';
 
 const running = new Set<number>(); // siteIds in flight (one run per site at a time)
 
-export async function destinationFor(providerId: number): Promise<S3Destination> {
+export async function destinationFor(providerId: number): Promise<Destination> {
   const p = await prisma.storageProvider.findUnique({ where: { id: providerId } });
   if (!p || !p.enabled) throw new Error(`Destination ${providerId} not found or disabled`);
+  if (p.type === 'rclone') return new RcloneDestination(openRclone(p.config));
   if (!['backblaze', 's3'].includes(p.type)) throw new Error(`Destination type "${p.type}" not supported by engine yet`);
   return new S3Destination(openConfig(p.config));
 }

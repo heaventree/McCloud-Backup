@@ -9,6 +9,7 @@ import { Upload } from '@aws-sdk/lib-storage';
 import type { Readable } from 'stream';
 import { encrypt, decrypt } from '../../security/simple-encryption';
 
+import type { Destination } from './types';
 export interface S3Config {
   endpoint?: string;   // e.g. https://s3.eu-central-003.backblazeb2.com (omit for AWS)
   region: string;
@@ -25,7 +26,7 @@ export function openConfig(stored: string): S3Config {
   return JSON.parse(decrypt(stored)) as S3Config;
 }
 
-export class S3Destination {
+export class S3Destination implements Destination {
   private client: S3Client;
   constructor(private cfg: S3Config) {
     this.client = new S3Client({
@@ -81,7 +82,8 @@ export class S3Destination {
       const r = await this.client.send(new ListObjectsV2Command({
         Bucket: this.cfg.bucket, Prefix: this.key(relPrefix), ContinuationToken: token,
       }));
-      for (const o of r.Contents || []) out.push({ key: o.Key!, size: Number(o.Size ?? 0), modified: o.LastModified });
+      const strip = (k: string) => { const pre = this.key(''); return pre && k.startsWith(pre) ? k.slice(pre.length) : k; };
+      for (const o of r.Contents || []) out.push({ key: strip(o.Key!), size: Number(o.Size ?? 0), modified: o.LastModified });
       token = r.IsTruncated ? r.NextContinuationToken : undefined;
     } while (token);
     return out;
