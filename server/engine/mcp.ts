@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import { Router } from 'express';
 import prisma from '../prisma';
 import { hasValidApiKey } from './apikey';
@@ -65,7 +66,7 @@ const tools: Record<string, { description: string; inputSchema: any; run: (a: an
     run: async (a) => {
       const jobs = jobsFor(a.kind as Kind, a.path, a.excludes || []);
       const site = await prisma.site.create({
-        data: { name: a.name, url: a.url, apiKey: require('crypto').randomBytes(16).toString('hex'), agent: 'ssh',
+        data: { name: a.name, url: a.url, apiKey: randomBytes(16).toString('hex'), agent: 'ssh',
           agentConfig: encrypt(JSON.stringify({ host: a.host, port: a.port, user: a.user, privateKey: a.privateKey, jobs })) },
       });
       let scheduleId: number | null = null;
