@@ -12,6 +12,7 @@ import {
 } from "@shared/schema";
 import { ZodError } from "zod";
 import { authRouter, isAuthenticated } from "./auth";
+import engineRoutes from "./engine/routes";
 import path from "path";
 import fs from "fs";
 import backupRoutes from "./routes/backup-routes";
@@ -146,6 +147,7 @@ export async function registerRoutes(app: Express): Promise<void> {
 
   // Register auth routes
   app.use('/api/auth', authRouter);
+  app.use('/api/engine', engineRoutes);
   
   // Register backup provider routes
   app.use('/api/backup', backupRoutes);

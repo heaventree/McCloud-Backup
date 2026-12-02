@@ -14,6 +14,7 @@ model Site {
   url        String
   apiKey     String     @map("api_key")
   status     String     @default("active")
+  agent      String     @default("wp-plugin")
   lastBackup DateTime?  @map("last_backup")
   createdAt  DateTime   @default(now()) @map("created_at")
   updatedAt  DateTime   @updatedAt @map("updated_at")
@@ -39,6 +40,9 @@ model Backup {
   createdAt         DateTime  @default(now()) @map("created_at")
   startedAt         DateTime? @map("started_at")
   completedAt       DateTime? @map("completed_at")
+  sizeBytes         BigInt?   @map("size_bytes")
+  objectKey         String?   @map("object_key")
+  verifiedAt        DateTime? @map("verified_at")
   site              Site      @relation(fields: [siteId], references: [id])
 
   @@map("backups")
@@ -79,4 +83,23 @@ model StorageProvider {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("storage_providers")
+}
+
+model BackupSchedule {
+  id                Int       @id @default(autoincrement())
+  siteId            Int       @map("site_id")
+  storageProviderId Int       @map("storage_provider_id")
+  frequency         String    @default("daily")
+  dayOfWeek         Int?      @map("day_of_week")
+  hourOfDay         Int       @default(2) @map("hour_of_day")
+  minuteOfHour      Int       @default(0) @map("minute_of_hour")
+  backupType        String    @default("full") @map("backup_type")
+  retentionCount    Int?      @map("retention_count")
+  enabled           Boolean   @default(true)
+  lastRun           DateTime? @map("last_run")
+  nextRun           DateTime? @map("next_run")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  @@map("engine_schedules")
 }

@@ -2,6 +2,7 @@ import express from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { setupAuth } from "./auth";
+import { startScheduler } from "./engine/scheduler";
 import { setupMiddleware, setupErrorHandling } from "./middleware";
 import logger from "./utils/logger";
 import { createServer } from "http";
@@ -32,6 +33,7 @@ setupAuth(app);
   try {
     const server = createServer(app);
     await registerRoutes(app);
+    startScheduler();
     if (app.get("env") === "development") {
       await setupVite(app, server);
     } else {
