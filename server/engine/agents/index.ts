@@ -1,7 +1,8 @@
 import type { Agent } from './types';
 import { wpPluginAgent } from './wp-plugin';
+import { sshAgent } from './ssh';
 
-const agents: Record<string, Agent> = { 'wp-plugin': wpPluginAgent };
+const agents: Record<string, Agent> = { 'wp-plugin': wpPluginAgent, ssh: sshAgent };
 
 export function getAgent(name: string): Agent {
   const a = agents[name];

@@ -4,6 +4,7 @@ import prisma from '../prisma';
 import { S3Destination, sealConfig, openConfig } from './destinations/s3';
 import { runBackup } from './runner';
 import { computeNextRun } from './scheduler';
+import { encrypt } from '../security/simple-encryption';
 
 const router = Router();
 const json = (v: unknown) => JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? Number(x) : x)));
@@ -51,6 +52,24 @@ const schedSchema = z.object({
   hourOfDay: z.number().int().min(0).max(23).default(2),
   minuteOfHour: z.number().int().min(0).max(59).default(0),
   retentionCount: z.number().int().positive().nullable().optional(),
+});
+
+const agentSchema = z.object({
+  agent: z.enum(['wp-plugin', 'ssh']),
+  config: z.object({
+    host: z.string(), port: z.number().int().optional(), user: z.string(), privateKey: z.string(),
+    jobs: z.array(z.object({ name: z.string(), cmd: z.string() })).min(1),
+  }).optional(),
+});
+
+router.put('/sites/:id/agent', async (req, res) => {
+  const p = agentSchema.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.flatten() });
+  const row = await prisma.site.update({
+    where: { id: Number(req.params.id) },
+    data: { agent: p.data.agent, agentConfig: p.data.config ? encrypt(JSON.stringify(p.data.config)) : null },
+  });
+  res.json({ id: row.id, agent: row.agent });
 });
 
 router.get('/schedules', async (_req, res) => res.json(json(await prisma.backupSchedule.findMany({ orderBy: { id: 'asc' } }))));

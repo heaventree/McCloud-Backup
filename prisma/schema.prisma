@@ -15,6 +15,7 @@ model Site {
   apiKey     String     @map("api_key")
   status     String     @default("active")
   agent      String     @default("wp-plugin")
+  agentConfig String?   @map("agent_config") @db.Text
   lastBackup DateTime?  @map("last_backup")
   createdAt  DateTime   @default(now()) @map("created_at")
   updatedAt  DateTime   @updatedAt @map("updated_at")

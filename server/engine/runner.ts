@@ -6,6 +6,7 @@ import prisma from '../prisma';
 import logger from '../utils/logger';
 import { S3Destination, openConfig } from './destinations/s3';
 import { getAgent } from './agents';
+import { Transform } from 'stream';
 
 const running = new Set<number>(); // siteIds in flight (one run per site at a time)
 
@@ -42,9 +43,14 @@ export async function runBackup(siteId: number, providerId: number, type = 'full
       for (const f of result.files) {
         const { stream, size } = await f.open();
         const rel = `${folder}/${f.name}`;
-        const written = await dest.upload(rel, stream);
-        if (size !== undefined && written !== size) {
-          throw new Error(`Verify failed for ${f.name}: sent ${size} bytes, stored ${written}`);
+        // count bytes as they pass so unknown-length streams can still be verified
+        let sent = 0;
+        const counter = new Transform({ transform(chunk, _e, cb) { sent += chunk.length; cb(null, chunk); } });
+        stream.on('error', (err) => counter.destroy(err));
+        const written = await dest.upload(rel, stream.pipe(counter));
+        const expected = size ?? sent;
+        if (written !== expected) {
+          throw new Error(`Verify failed for ${f.name}: sent ${expected} bytes, stored ${written}`);
         }
         if (written === 0) throw new Error(`Verify failed for ${f.name}: empty object`);
         total += written;
