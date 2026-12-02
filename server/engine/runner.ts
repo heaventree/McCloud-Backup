@@ -4,6 +4,8 @@
  */
 import prisma from '../prisma';
 import logger from '../utils/logger';
+import { enforceRetention } from './retention';
+import { alert } from './alerts';
 import { S3Destination, openConfig } from './destinations/s3';
 import { getAgent } from './agents';
 import { Transform } from 'stream';
@@ -66,8 +68,10 @@ export async function runBackup(siteId: number, providerId: number, type = 'full
       });
       await prisma.site.update({ where: { id: site.id }, data: { lastBackup: new Date() } });
       await result.cleanup?.();
+      await enforceRetention(siteId, providerId).catch((e: any) => logger.error('Retention failed', { error: e?.message }));
       logger.info('Backup completed', { runId: run.id, siteId, bytes: total });
     } catch (e: any) {
+      void alert(`Backup failed for ${site.name}: ${String(e?.message || e).slice(0, 300)}`);
       logger.error('Backup failed', { runId: run.id, siteId, error: e?.message });
       await prisma.backup.update({
         where: { id: run.id },

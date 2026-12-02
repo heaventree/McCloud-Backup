@@ -49,8 +49,11 @@ async function tick() {
   }
 }
 
+import { checkFreshness } from './alerts';
+
 export function startScheduler() {
   if (process.env.DISABLE_SCHEDULER === '1') { logger.warn('Scheduler disabled by env'); return; }
   logger.info('Backup scheduler started (60s tick)');
+  setInterval(() => { checkFreshness().catch(() => {}); }, 6 * 3600_000);
   setInterval(() => { tick().catch((e) => logger.error('Scheduler tick failed', { error: e?.message })); }, 60_000);
 }
