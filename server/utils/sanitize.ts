@@ -88,6 +88,12 @@ export function sanitizeInputs(req: Request, res: Response, next: NextFunction):
       return next();
     }
     
+    // The engine API carries shell commands and credentials that must arrive byte-exact.
+    // It is login-gated, validated with zod, and never rendered as HTML.
+    if (req.originalUrl.startsWith('/api/engine')) {
+      return next();
+    }
+
     // Sanitize query parameters
     if (req.query) {
       req.query = sanitizeObject(req.query);
