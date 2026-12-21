@@ -28,28 +28,26 @@ export async function authentikSingleSignOn(req: Request, res: Response, next: N
   const email = authentikEmail(req);
   if (!email) return next();
 
-  const current = String(req.session.user?.username || '').toLowerCase();
+  // Usernames are stored lowercase (they are the team's email addresses), so compare exactly.
+  const current = String(req.session.user?.username || '');
   if (req.session.authenticated && current === email) return next();
 
-  try {
-    const user = await storage.getUserByUsername(email);
-    if (!user) {
-      if (req.session.authenticated) {
-        req.session.authenticated = false;
-        req.session.user = undefined;
-      }
-      return next();
-    }
-    req.session.regenerate((err) => {
-      if (err) return next(err);
+  // The proxy names a different person (or nobody is signed in yet): start a fresh session
+  // before anything else, so nothing from the previous one (login, OAuth tokens/states)
+  // survives, even if the lookup below fails or finds no account.
+  req.session.regenerate(async (err) => {
+    if (err) return next(err);
+    try {
+      const user = await storage.getUserByUsername(email);
+      if (!user) return next();
       req.session.authenticated = true;
       req.session.user = { username: user.username, role: (user as any).role };
       (req.session as any).viaAuthentik = true;
       logger.info('Authentik SSO login', { username: user.username });
       req.session.save((saveErr) => next(saveErr));
-    });
-  } catch (error) {
-    logger.error('Authentik SSO lookup failed', { error: error instanceof Error ? error.message : String(error) });
-    return next();
-  }
+    } catch (error) {
+      logger.error('Authentik SSO lookup failed', { error: error instanceof Error ? error.message : String(error) });
+      return next(error);
+    }
+  });
 }
