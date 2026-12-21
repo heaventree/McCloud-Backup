@@ -9,6 +9,7 @@ import { initiateOAuthFlow, handleOAuthCallback } from './security/oauth';
 import { scrypt, timingSafeEqual } from 'crypto';
 import { promisify } from 'util';
 import { storage } from './storage';
+import { authentikEmail, authentikSingleSignOn, signOutUrl } from './security/authentik-sso';
 
 // For password verification
 const scryptAsync = promisify(scrypt);
@@ -144,7 +145,10 @@ export function setupAuth(app: any) {
       checkPeriod: 86400000 // prune expired entries every 24h
     })
   }));
-  
+
+  // Sign in from the Heaventree Admin (Authentik) login when the request came through it.
+  app.use(authentikSingleSignOn);
+
   app.use('/api', authRouter);
 }
 
@@ -232,7 +236,9 @@ authRouter.post('/logout', (req: Request, res: Response) => {
       return res.status(500).json({ error: 'Failed to logout' });
     }
     res.clearCookie('connect.sid');
-    return res.json({ success: true, message: 'Logged out successfully' });
+    // Through Authentik, /login would sign straight back in: end the Authentik session too.
+    const via = authentikEmail(req) ? signOutUrl() : undefined;
+    return res.json({ success: true, message: 'Logged out successfully', signOutUrl: via });
   });
 });
 
