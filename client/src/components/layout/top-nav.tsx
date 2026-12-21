@@ -48,6 +48,7 @@ const TopNav = ({ onMenuClick }: TopNavProps) => {
       });
       
       if (response.ok) {
+        const result = await response.json().catch(() => ({}));
         // Invalidate auth status query
         queryClient.invalidateQueries({ queryKey: ['auth-status'] });
         toast({
@@ -57,7 +58,7 @@ const TopNav = ({ onMenuClick }: TopNavProps) => {
         
         // Force page reload to update auth state and redirect
         setTimeout(() => {
-          window.location.href = '/login';
+          window.location.href = result.signOutUrl || '/login';
         }, 500);
       } else {
         toast({
