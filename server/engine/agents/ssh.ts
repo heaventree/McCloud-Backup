@@ -47,6 +47,7 @@ export const sshAgent: Agent = {
             if (err) { out.destroy(err); conn.end(); return; }
             ch.stderr.on('data', (d: Buffer) => { stderr += d.toString().slice(0, 2000); });
             ch.pipe(out);
+            out.on('close', () => { ch.close(); conn.end(); });
             ch.on('close', (code: number) => {
               conn.end();
               if (code !== 0) out.destroy(new Error(`Job "${job.name}" exited ${code}: ${stderr.trim()}`));
