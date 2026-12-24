@@ -22,6 +22,35 @@ export async function destinationFor(providerId: number): Promise<Destination> {
   return new S3Destination(openConfig(p.config));
 }
 
+/**
+ * The host dropped the connection mid-file (e.g. 20i ends long SSH sessions: the job then
+ * "exited null", with no exit code). Retrying just that file usually works; each try opens a new
+ * connection and re-uploads the same object key, so a partial copy is overwritten.
+ */
+export const isTransient = (msg: string) =>
+  /exited null|closed by remote host|ECONNRESET|ETIMEDOUT|EPIPE|socket hang up|Timed out while waiting for handshake/i.test(msg);
+
+export const RETRY_DELAYS_MS = [30_000, 120_000];
+
+export async function withRetry<T>(
+  name: string,
+  fn: () => Promise<T>,
+  ctx: Record<string, unknown> = {},
+  delays: number[] = RETRY_DELAYS_MS,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn();
+    } catch (e: any) {
+      const msg = String(e?.message || e);
+      if (attempt >= delays.length || !isTransient(msg)) throw e;
+      logger.warn('Backup file failed, retrying', { ...ctx, file: name, attempt: attempt + 1, error: msg.slice(0, 200) });
+      await sleep(delays[attempt]);
+    }
+  }
+}
+
 export async function runBackup(siteId: number, providerId: number, type = 'full'): Promise<number> {
   if (running.has(siteId)) throw new Error(`Backup already running for site ${siteId}`);
   running.add(siteId);
@@ -46,19 +75,22 @@ export async function runBackup(siteId: number, providerId: number, type = 'full
 
       let total = 0;
       for (const f of result.files) {
-        const { stream, size } = await f.open();
         const rel = `${folder}/${f.name}`;
-        // count bytes as they pass so unknown-length streams can still be verified
-        let sent = 0;
-        const counter = new Transform({ transform(chunk, _e, cb) { sent += chunk.length; cb(null, chunk); } });
-        stream.on('error', (err) => counter.destroy(err));
-        const written = await dest.upload(rel, stream.pipe(counter));
-        const expected = size ?? sent;
-        if (written !== expected) {
-          throw new Error(`Verify failed for ${f.name}: sent ${expected} bytes, stored ${written}`);
-        }
-        if (written === 0) throw new Error(`Verify failed for ${f.name}: empty object`);
-        total += written;
+        const once = async () => {
+          const { stream, size } = await f.open();
+          // count bytes as they pass so unknown-length streams can still be verified
+          let sent = 0;
+          const counter = new Transform({ transform(chunk, _e, cb) { sent += chunk.length; cb(null, chunk); } });
+          stream.on('error', (err) => counter.destroy(err));
+          const written = await dest.upload(rel, stream.pipe(counter));
+          const expected = size ?? sent;
+          if (written !== expected) {
+            throw new Error(`Verify failed for ${f.name}: sent ${expected} bytes, stored ${written}`);
+          }
+          if (written === 0) throw new Error(`Verify failed for ${f.name}: empty object`);
+          return written;
+        };
+        total += await withRetry(f.name, once, { runId: run.id, siteId });
       }
 
       await prisma.backup.update({
