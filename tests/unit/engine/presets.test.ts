@@ -12,7 +12,7 @@ function archived(files: string[]): string[] {
     writeFileSync(join(root, f), 'x');
   }
   const job = jobsFor('wordpress', root).find((j) => j.name === 'files.tar.gz')!;
-  const out = execSync(`${job.cmd} | tar tzf -`, { encoding: 'utf8', shell: '/bin/bash' });
+  const out = execSync(`set -o pipefail; ${job.cmd} | tar tzf -`, { encoding: 'utf8', shell: '/bin/bash' });
   return out.split('\n').filter((l) => l && !l.endsWith('/')).map((l) => l.replace(/^\.\//, '')).sort();
 }
 
@@ -25,6 +25,8 @@ describe('wordpress files job', () => {
       'wp-content/plugins/p/p.php',
       'wp-content/uploads/2026/12/photo.jpg',
       'wp-content/uploads/2026/12/brochure.zip', // a real download: keep
+      'wp-content/uploads/2026/12/plans.tar', // uploads keep .tar/.tgz
+      'wp-content/uploads/2026/12/plans.tgz',
     ];
     const junk = [
       'error_log',
@@ -41,6 +43,8 @@ describe('wordpress files job', () => {
       'site-old.zip',
       'db-dump.sql.gz',
       'wp-content/old-plugin.zip',
+      'wp-content/full-backup.tar',
+      'wp-content/full-backup.tgz',
       'old.wpress',
       '.git/HEAD',
     ];

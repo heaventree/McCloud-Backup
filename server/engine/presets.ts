@@ -21,7 +21,7 @@ export const WP_JUNK = [
  *  Zips inside uploads are kept: those can be real downloads. */
 export const WP_ROOT_JUNK = [
   './*.zip', './*.tar', './*.tar.gz', './*.tgz', './*.sql', './*.sql.gz',
-  './wp-content/*.zip', './wp-content/*.tar.gz', './wp-content/*.sql', './wp-content/*.sql.gz',
+  './wp-content/*.zip', './wp-content/*.tar', './wp-content/*.tar.gz', './wp-content/*.tgz', './wp-content/*.sql', './wp-content/*.sql.gz',
 ];
 
 export type Kind = 'wordpress' | 'laravel' | 'mysql-app' | 'files';
