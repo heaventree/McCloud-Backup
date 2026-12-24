@@ -27,8 +27,17 @@ export async function destinationFor(providerId: number): Promise<Destination> {
  * "exited null", with no exit code). Retrying just that file usually works; each try opens a new
  * connection and re-uploads the same object key, so a partial copy is overwritten.
  */
-export const isTransient = (msg: string) =>
-  /exited null|closed by remote host|ECONNRESET|ETIMEDOUT|EPIPE|socket hang up|Timed out while waiting for handshake/i.test(msg);
+const TRANSIENT = /closed by remote host|ECONNRESET|ETIMEDOUT|EPIPE|socket hang up|Timed out while waiting for handshake/i;
+
+export function transientReason(msg: string): string | null {
+  // A real exit code or a size mismatch is a real failure, whatever its stderr or file name says.
+  if (/^Verify failed/.test(msg)) return null;
+  const job = /^Job ".*?" exited (\S+?):/.exec(msg);
+  if (job) return job[1] === 'null' || job[1] === 'undefined' ? 'exited without status' : null;
+  return TRANSIENT.exec(msg)?.[0] ?? null;
+}
+
+export const isTransient = (msg: string) => transientReason(msg) !== null;
 
 export const RETRY_DELAYS_MS = [30_000, 120_000];
 
@@ -44,8 +53,9 @@ export async function withRetry<T>(
       return await fn();
     } catch (e: any) {
       const msg = String(e?.message || e);
-      if (attempt >= delays.length || !isTransient(msg)) throw e;
-      logger.warn('Backup file failed, retrying', { ...ctx, file: name, attempt: attempt + 1, error: msg.slice(0, 200) });
+      const reason = transientReason(msg);
+      if (attempt >= delays.length || !reason) throw e;
+      logger.warn('Backup file failed, retrying', { ...ctx, file: name, attempt: attempt + 1, reason });
       await sleep(delays[attempt]);
     }
   }
@@ -82,7 +92,13 @@ export async function runBackup(siteId: number, providerId: number, type = 'full
           let sent = 0;
           const counter = new Transform({ transform(chunk, _e, cb) { sent += chunk.length; cb(null, chunk); } });
           stream.on('error', (err) => counter.destroy(err));
-          const written = await dest.upload(rel, stream.pipe(counter));
+          let written: number;
+          try {
+            written = await dest.upload(rel, stream.pipe(counter));
+          } catch (err) {
+            stream.destroy(); // closes the source (and its SSH session) before a retry opens a new one
+            throw err;
+          }
           const expected = size ?? sent;
           if (written !== expected) {
             throw new Error(`Verify failed for ${f.name}: sent ${expected} bytes, stored ${written}`);

@@ -42,5 +42,8 @@ describe('backup file retry', () => {
     expect(isTransient('Job "db.sql.gz" exited null: ')).toBe(true);
     expect(isTransient('read ECONNRESET')).toBe(true);
     expect(isTransient('Job "files.tar.gz" exited 2: tar: Cannot open')).toBe(false);
+    expect(isTransient('Job "files.tar.gz" exited undefined: ')).toBe(true);
+    expect(isTransient('Job "files.tar.gz" exited 2: read ECONNRESET')).toBe(false);
+    expect(isTransient('Verify failed for EPIPE.tar.gz: sent 10 bytes, stored 9')).toBe(false);
   });
 });
